@@ -1,0 +1,32 @@
+# Local dev stack for the plugin: Grafana with the plugin mounted + a Mosquitto
+# broker, on one network. `make dev` brings it up. This doubles as the E2E target.
+#
+# Grafana loads the (unsigned) plugin from ./dist, which `make build` produces.
+# Until Phase 1 lands and you have built once, ./dist is empty and the data source
+# will fail to load — that is expected for the bare scaffold.
+
+services:
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3000:3000"
+    environment:
+      # Allow the unsigned, locally-built plugin to load.
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: krupicka-mqttpublish-datasource
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_LOG_LEVEL: debug
+    volumes:
+      # The built plugin (output of `make build`).
+      - ./dist:/var/lib/grafana/plugins/krupicka-mqttpublish-datasource
+      # Auto-provision the data source instance.
+      - ./provisioning/grafana:/etc/grafana/provisioning
+    depends_on:
+      - mosquitto
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./provisioning/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Fast lint gate before each commit. Enable with: make hooks
+# Bypass once with: git commit --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+if [ -f go.mod ]; then
+  if command -v golangci-lint >/dev/null 2>&1; then
+    echo "pre-commit » golangci-lint run"
+    golangci-lint run ./...
+  else
+    echo "pre-commit: golangci-lint not found — skipping Go lint" >&2
+  fi
+fi
+
+if [ -f package.json ]; then
+  echo "pre-commit » npm run lint"
+  npm run lint
+fi

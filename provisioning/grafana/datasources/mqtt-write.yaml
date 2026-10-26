@@ -1,0 +1,23 @@
+# Auto-provisions the write-only MQTT data source for the dev stack.
+# Connection keys are inherited unchanged from the upstream MQTT data source;
+# the qos/retain/topicFilters/minRole block is this plugin's publish settings.
+apiVersion: 1
+datasources:
+  - name: MQTT write
+    type: krupicka-mqttpublish-datasource
+    uid: mqtt-write
+    access: proxy
+    jsonData:
+      uri: tcp://mosquitto:1883
+      clientID: grafana-mqtt-write
+      tlsAuth: false
+      tlsAuthWithCACert: false
+      tlsSkipVerify: false
+      # Publish settings (this plugin):
+      qos: 1
+      retain: false
+      topicFilters: ["+/+/+/set"]
+      minRole: Editor
+      maxPayloadBytes: 4096
+      publishTimeoutMs: 5000
+      logPayload: true
