@@ -36,9 +36,11 @@ green before moving on.
   buffers/resends); keep `SetAutoReconnect(true)` for recovery of the *next* request;
   wait on the publish token up to `publishTimeoutMs` → 504. The narrow
   check-then-ack race is documented, not engineered away.
-- **D2 — topic path decoding:** implement to the documented resource-routing behaviour;
-  confirm empirically in WP2.8 whether Grafana hands `CallResource` an already
-  percent-decoded path and preserves `%2F` within a level. Adjust decode to reality.
+- **D2 — topic path decoding (RESOLVED, WP2.8 live):** Grafana percent-decodes the
+  resource path before `CallResource`, including `%2F` → `/`. The handler splits the
+  already-decoded path on `/`; `%2F` is therefore a level separator, not a literal slash
+  within a level. This matches MQTT (where `/` is always the separator; a valid level
+  never contains one), so no decode workaround is needed — the plain split is correct.
 - **D3 — anonymous/nil user:** dev-environment concern only. Fail closed: a nil/absent
   user that still reaches the plugin is treated by its reported org role, else 403.
 - **D4 — scope:** Phases 1–4 below are the coding build. Phase 5 packages into the
@@ -131,9 +133,11 @@ NOTICE                  Apache-2.0 credit for the ported client code
   `CallResourceHandler` assertion registered. `PublishSettings` parsed once in
   `NewDatasource` (fixed per instance; bad config fails the load, before the broker opens);
   `X-Request-Id` header read case-insensitively. *Tests:* routing table + invalid-settings load.
-- [ ] **WP2.8 Real-Grafana confirmation (resolves D2)** — curl example works end to end
-  through `make dev`; verify how percent-encoded topic levels arrive and fix decode if
-  needed. *Done when:* a POST reaches a `mosquitto_sub` subscriber with the exact topic.
+- [x] **WP2.8 Real-Grafana confirmation (resolves D2)** — done against the `make dev` stack
+  (Grafana 13.2.0 + Mosquitto). A POST to `publish/reactor1/jacket/temp/set` reached a
+  `mosquitto_sub` subscriber with the exact topic + payload; 403 topic_not_allowed /
+  413 / 405 / 404 and `X-Request-Id` echo all confirmed live. D2 resolved: Grafana decodes
+  the path (incl. `%2F`→`/`) before `CallResource`; the plain split is correct (see D2 above).
 - [ ] **WP2.9 Publish-settings UI** — add the publish-settings section (QoS, retain,
   topic filters, min role, allowed users, max payload, timeout, log payload) to the
   `ConfigEditor` (built in WP1.3). User-facing strings in English. *Done when:* the
