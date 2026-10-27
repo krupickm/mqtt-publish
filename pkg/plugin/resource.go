@@ -19,11 +19,11 @@ func (d *Datasource) CallResource(ctx context.Context, req *backend.CallResource
 ) error {
 	segments := strings.Split(req.Path, "/")
 	if segments[0] != "publish" {
-		return sender.Send(errorResponse(http.StatusNotFound, errCodeNotFound, "Zdroj nenalezen.", resolveRequestID("")))
+		return sender.Send(errorResponse(http.StatusNotFound, errCodeNotFound, "Resource not found.", resolveRequestID("")))
 	}
 	if req.Method != http.MethodPost {
 		return sender.Send(errorResponse(http.StatusMethodNotAllowed, errCodeMethodNotAllowed,
-			"Metoda není povolena.", resolveRequestID("")))
+			"Method not allowed.", resolveRequestID("")))
 	}
 
 	// D2 (confirmed live in WP2.8 against Grafana 13.2.0): Grafana percent-decodes
