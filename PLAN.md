@@ -148,28 +148,38 @@ NOTICE                  Apache-2.0 credit for the ported client code
 
 ## Phase 3 — Fail fast + integration (Tier-1, testcontainers, `-race`)
 
-- [ ] **WP3.1** publish QoS 0 and QoS 1; subscriber receives the exact payload.
-- [ ] **WP3.2** broker paused → 504 `broker_timeout` within `publishTimeoutMs`.
-- [ ] **WP3.3** broker down → 502 `broker_unavailable` immediately (no buffering).
-- [ ] **WP3.4** after reconnect, a subscriber receives **nothing** that was requested
+- [x] **WP3.1** publish QoS 0 and QoS 1; subscriber receives the exact payload.
+- [x] **WP3.2** broker paused → 504 `broker_timeout` within `publishTimeoutMs`.
+- [x] **WP3.3** broker down → 502 `broker_unavailable` immediately (no buffering).
+- [x] **WP3.4** after reconnect, a subscriber receives **nothing** that was requested
   while the broker was down (the fail-fast / no-offline-queue guarantee — its own test).
-- [ ] **WP3.5** auth + `aclfile` fixture (next to the test, mounted into its container):
+- [x] **WP3.5** auth + `aclfile` fixture (next to the test, mounted into its container):
   the broker user may publish only to `+/+/+/set`; a publish outside that is refused and
-  surfaces as an error.
+  surfaces as an error. *(Note: bad credentials surface as a client error → 502; but an
+  MQTT v3.1.1 ACL publish denial is dropped silently by the broker — QoS-1 is still
+  PUBACKed, so it surfaces as non-delivery, asserted as such, not as a client error.)*
 
 ## Phase 4 — Audit log (Tier-0 + asserted in Tier-1)
 
-- [ ] **WP4.1 `audit.go`** — exactly one structured line per request (accepted or
+- [x] **WP4.1 `audit.go`** — exactly one structured line per request (accepted or
   rejected): time, request id, user login + role, ds uid, topic, payload size, payload
   (truncated to 256 B when `logPayload`), result code, broker latency. *Tests:* one line
   per outcome; truncation; all fields present.
 
 ## Phase 5 — Package into IPC Grafana (local full staging first; no CERIT k8s)
 
-- [ ] Build `linux/amd64` backend; load unsigned via
+- [~] Build `linux/amd64` backend; load unsigned via
   `GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS`. Validate the whole thing in the local
   full staging stack, then provision `mqtt-write` in the IPC Grafana; broker user
   `grafana-write` restricted to `…/set` by ACL.
+  - [x] Local full-staging validated (2026-10-27): `make build` → loadable linux/amd64
+    dist (`gpx_mqtt_publish_linux_amd64`, static/stripped); unsigned load OK; datasource
+    `mqtt-write` provisions; health "MQTT Connected"; publish → 202 + subscriber delivery
+    + `X-Request-Id` echo; 403 `topic_not_allowed`; 413 `payload_too_large`; exactly one
+    enriched audit line per request (requestId, user, role, dsUid, topic, bytes, result,
+    latencyMs, payload truncated to 256 B).
+  - [ ] Provision `mqtt-write` in the **IPC Grafana** (needs infra access); broker user
+    `grafana-write` restricted to `…/set` by ACL.
 
 ## Out of scope
 

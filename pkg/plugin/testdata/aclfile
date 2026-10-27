@@ -1,0 +1,3 @@
+user grafana-write
+topic read #
+topic write +/+/+/set

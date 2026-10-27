@@ -35,10 +35,11 @@ func NewDatasource(ctx context.Context, s backend.DataSourceInstanceSettings) (i
 		return nil, err
 	}
 
-	return &Datasource{Client: client, Settings: settings}, nil
+	return &Datasource{UID: s.UID, Client: client, Settings: settings}, nil
 }
 
 type Datasource struct {
+	UID      string
 	Client   mqtt.Client
 	Settings PublishSettings
 }
