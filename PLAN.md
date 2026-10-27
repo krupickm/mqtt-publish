@@ -168,10 +168,18 @@ NOTICE                  Apache-2.0 credit for the ported client code
 
 ## Phase 5 — Package into IPC Grafana (local full staging first; no CERIT k8s)
 
-- [ ] Build `linux/amd64` backend; load unsigned via
+- [~] Build `linux/amd64` backend; load unsigned via
   `GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS`. Validate the whole thing in the local
   full staging stack, then provision `mqtt-write` in the IPC Grafana; broker user
   `grafana-write` restricted to `…/set` by ACL.
+  - [x] Local full-staging validated (2026-10-27): `make build` → loadable linux/amd64
+    dist (`gpx_mqtt_publish_linux_amd64`, static/stripped); unsigned load OK; datasource
+    `mqtt-write` provisions; health "MQTT Connected"; publish → 202 + subscriber delivery
+    + `X-Request-Id` echo; 403 `topic_not_allowed`; 413 `payload_too_large`; exactly one
+    enriched audit line per request (requestId, user, role, dsUid, topic, bytes, result,
+    latencyMs, payload truncated to 256 B).
+  - [ ] Provision `mqtt-write` in the **IPC Grafana** (needs infra access); broker user
+    `grafana-write` restricted to `…/set` by ACL.
 
 ## Out of scope
 
