@@ -96,16 +96,22 @@ NOTICE                  Apache-2.0 credit for the ported client code
 
 ## Phase 2 — Publish endpoint (Tier-0 unit tests)
 
-- [ ] **WP2.1 `topic.go: parseTopicPath(levels) (string, error)`** — join levels; reject
+- [x] **WP2.1 `topic.go: parseTopicPath(levels) (string, error)`** — join levels; reject
   `+`/`#`, first level leading `$`, empty levels, leading/trailing slash, >1024 B UTF-8
-  → `invalid_topic`. *Tests:* valid table + one per rejection rule.
-- [ ] **WP2.2 `topic.go: matchFilters(topic, filters) bool`** — MQTT `+`/`#` semantics;
-  empty filters = deny. *Tests:* `+/+/+/set` hit/miss, `#`, multi-level, deny-by-default.
-- [ ] **WP2.3 `authorize(user, settings) error`** — role ≥ `minRole`; membership in
-  `allowedUsers` when set. *Tests:* the full role × allowedUsers matrix.
-- [ ] **WP2.4 Publish settings parse + defaults** — qos 1, retain false, topicFilters
+  → `invalid_topic`. Done: `*topicError`, `errors.Is(err, errInvalidTopic)`, code
+  `invalid_topic`; `TestParseTopicPath` (5 valid + 10 invalid, incl. multibyte over-length).
+- [x] **WP2.2 `topic.go: matchFilters(topic, filters) bool`** — MQTT `+`/`#` semantics;
+  empty filters = deny. Done: filter validated up front (`#` final-only, `+` whole-level),
+  `#` absorbs zero+ levels; `TestMatchFilters` (20 cases incl. deny-by-default).
+- [x] **WP2.3 `authorize(user, settings) error`** — role ≥ `minRole`; membership in
+  `allowedUsers` when set. Done in `authz.go`: matches `user.Login` (exact), fails closed on
+  nil/empty/unknown role incl. "None"; `forbidden`/403 coded error (`errors.Is(err, errForbidden)`);
+  `TestAuthorize` (16 cases, full role × allowedUsers matrix).
+- [x] **WP2.4 Publish settings parse + defaults** — qos 1, retain false, topicFilters
   empty, minRole Editor, allowedUsers empty, maxPayloadBytes 4096, publishTimeoutMs 5000,
-  logPayload true. *Tests:* defaults when absent; overrides honoured.
+  logPayload true. Done in `settings.go`: defaults-prefilled unmarshal (explicit `false`/`0`
+  survive), ordered `Role` + `AtLeast`/`ParseRole` for WP2.3; also rejects unknown role / qos>2.
+  *Tests:* defaults, overrides (incl. zero/false), invalid, `TestRole_AtLeast`.
 - [ ] **WP2.5 `mqtt.Client.Publish(topic, payload, qos, retain, timeout)`** — real impl:
   `IsConnectionOpen()` gate (502), token wait up to timeout (504), QoS/retain from
   settings. Unit-covered via fake in WP2.6; real broker in Phase 3.
