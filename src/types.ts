@@ -15,6 +15,15 @@ export interface MqttDataSourceOptions extends DataSourceJsonData {
   clientID?: string;
   username?: string;
   tlsSkipVerify?: boolean;
+  // Publish keys match pkg/plugin/settings.go; absent keys get backend defaults.
+  qos?: number;
+  retain?: boolean;
+  topicFilters?: string[];
+  minRole?: string;
+  allowedUsers?: string[];
+  maxPayloadBytes?: number;
+  publishTimeoutMs?: number;
+  logPayload?: boolean;
 }
 
 /**
