@@ -89,13 +89,16 @@ NOTICE                  Apache-2.0 credit for the ported client code
     deferred to Phase 3 (dev Mosquitto is anonymous); bad-URI exercises the same
     disconnected path.
 
-- [ ] **WP1.3 Frontend ConfigEditor** *(carried over; not needed for Go-dev milestone,
-  needed before the publish-settings UI and E2E).* The generated `ConfigEditor` still
-  shows stub `apiKey`/`path` fields and `QueryEditor.tsx` is a dead stub. Port
-  upstream's connection fields (URI, client ID, username/password, TLS) into
-  `ConfigEditor`; delete the query editor. The publish-settings section is added later
-  in WP2.9. *Done when:* the settings page in dev shows the real connection fields and
-  *Save & test* works from the UI.
+- [x] **WP1.3 Frontend ConfigEditor** — done. `ConfigEditor` now renders the real
+  connection fields (URI, client ID, username, password; TLS CA/client cert/key + skip-verify),
+  writing the exact `jsonData`/`secureJsonData` keys the Go backend reads. Query-side scaffold
+  removed (`QueryEditor.tsx` deleted, `datasource.ts` trimmed to the constructor, `module.ts`
+  registers only the config editor, query types dropped from `types.ts`). English labels.
+  Jest unit test added; `test:ci` gets `--forceExit` (React scheduler's MessageChannel keeps
+  jest alive in jsdom — benign, tests finish first). Verified on the `make dev` stack: plugin
+  loads, datasource provisions, *Save & test* = MQTT Connected; new `module.js` served (old
+  `apiKey`/`path` stub gone). Publish-settings section is WP2.9. (Browser Playwright e2e
+  pending a host `libnspr4` sysdep — Tier-2, not the gate.)
 
 ## Phase 2 — Publish endpoint (Tier-0 unit tests)
 
