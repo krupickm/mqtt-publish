@@ -113,17 +113,24 @@ NOTICE                  Apache-2.0 credit for the ported client code
   logPayload true. Done in `settings.go`: defaults-prefilled unmarshal (explicit `false`/`0`
   survive), ordered `Role` + `AtLeast`/`ParseRole` for WP2.3; also rejects unknown role / qos>2.
   *Tests:* defaults, overrides (incl. zero/false), invalid, `TestRole_AtLeast`.
-- [ ] **WP2.5 `mqtt.Client.Publish(topic, payload, qos, retain, timeout)`** — real impl:
-  `IsConnectionOpen()` gate (502), token wait up to timeout (504), QoS/retain from
-  settings. Unit-covered via fake in WP2.6; real broker in Phase 3.
-- [ ] **WP2.6 `publish.go` pipeline + JSON** — orchestrate validate→authorize→filter→size
-  →conn→publish→audit; build 202 receipt and the `{error,message,requestId}` body;
-  echo/generate `X-Request-Id` (≤64 chars). *Tests:* one per error code
-  (400, 403 forbidden, 403 topic_not_allowed, 413, 502, 504) + 202 receipt shape, using a
-  fake client and a synthetic plugin context.
-- [ ] **WP2.7 `CallResource` routing** — `publish/…` + POST → pipeline; any other path →
-  404 `not_found`; non-POST on `publish/…` → 405 `method_not_allowed`; register the
-  `CallResourceHandler` assertion. *Tests:* routing table.
+- [x] **WP2.5 `mqtt.Client.Publish(topic, payload, qos, retain, timeout)`** — real impl:
+  `IsConnectionOpen()` gate before any paho call, token wait up to timeout, QoS/retain
+  passed through. Done: HTTP-agnostic sentinels `mqtt.ErrNotConnected` / `mqtt.ErrTimeout`
+  (`errors.Is`-matchable); a broker-rejected publish wraps `token.Error()`. Fake-paho unit
+  tests cover not-connected (no paho call), success, timeout, token error.
+- [x] **WP2.6 `publish.go` pipeline + JSON** — `runPublish` orchestrates
+  validate→authorize→filter→size→publish→audit-seam→respond. 202 receipt
+  `{requestId,topic,qos,retain,bytes,publishedAt}` (spec shape); error body
+  `{error,message,requestId}`; `X-Request-Id` echoed (≤64) else generated (crypto/rand hex).
+  Error map: invalid_topic 400, forbidden 403, topic_not_allowed 403, payload_too_large 413,
+  broker_unavailable 502 (incl. broker-rejected), broker_timeout 504. Audit is a one-line seam
+  (full audit = WP4.1). Messages currently Czech — English conversion tracked (see repo issues).
+  *Tests:* one per code + 202 shape + request-id, fake client + synthetic context.
+- [x] **WP2.7 `CallResource` routing** — `publish/…` + POST → pipeline; any other path →
+  404 `not_found`; non-POST on `publish/…` → 405 `method_not_allowed`;
+  `CallResourceHandler` assertion registered. `PublishSettings` parsed once in
+  `NewDatasource` (fixed per instance; bad config fails the load, before the broker opens);
+  `X-Request-Id` header read case-insensitively. *Tests:* routing table + invalid-settings load.
 - [ ] **WP2.8 Real-Grafana confirmation (resolves D2)** — curl example works end to end
   through `make dev`; verify how percent-encoded topic levels arrive and fix decode if
   needed. *Done when:* a POST reaches a `mosquitto_sub` subscriber with the exact topic.

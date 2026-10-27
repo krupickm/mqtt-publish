@@ -47,3 +47,13 @@ func TestCheckHealth(t *testing.T) {
 		}
 	}
 }
+
+func TestNewDatasource_InvalidPublishSettingsFails(t *testing.T) {
+	// Invalid minRole must fail instance creation before any broker connection.
+	_, err := NewDatasource(context.Background(), backend.DataSourceInstanceSettings{
+		JSONData: []byte(`{"uri":"tcp://127.0.0.1:1","minRole":"nonsense"}`),
+	})
+	if err == nil {
+		t.Fatal("expected error")
+	}
+}
