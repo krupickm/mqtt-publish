@@ -92,16 +92,16 @@ func (d *Datasource) runPublish(_ context.Context, user *backend.User, settings 
 
 	topic, err := parseTopicPath(topicLevels)
 	if err != nil {
-		return fail("", http.StatusBadRequest, errCodeInvalidTopic, "Neplatné téma MQTT zprávy.")
+		return fail("", http.StatusBadRequest, errCodeInvalidTopic, "Invalid MQTT topic.")
 	}
 	if err := authorize(user, settings); err != nil {
-		return fail(topic, http.StatusForbidden, errCodeForbidden, "Nemáte oprávnění k publikování.")
+		return fail(topic, http.StatusForbidden, errCodeForbidden, "You are not allowed to publish.")
 	}
 	if !matchFilters(topic, settings.TopicFilters) {
-		return fail(topic, http.StatusForbidden, errCodeTopicNotAllowed, "Toto téma není povoleno.")
+		return fail(topic, http.StatusForbidden, errCodeTopicNotAllowed, "This topic is not allowed.")
 	}
 	if len(payload) > settings.MaxPayloadBytes {
-		return fail(topic, http.StatusRequestEntityTooLarge, errCodePayloadTooLarge, "Zpráva je příliš velká.")
+		return fail(topic, http.StatusRequestEntityTooLarge, errCodePayloadTooLarge, "Message payload is too large.")
 	}
 
 	timeout := time.Duration(settings.PublishTimeoutMs) * time.Millisecond
@@ -110,9 +110,9 @@ func (d *Datasource) runPublish(_ context.Context, user *backend.User, settings 
 	case err == nil:
 	case errors.Is(err, mqtt.ErrTimeout):
 		return fail(topic, http.StatusGatewayTimeout, errCodeBrokerTimeout,
-			"Vypršel časový limit při publikování na broker.")
+			"Timed out publishing to the broker.")
 	default: // ErrNotConnected and broker-side failures alike
-		return fail(topic, http.StatusBadGateway, errCodeBrokerUnavailable, "MQTT broker není dostupný.")
+		return fail(topic, http.StatusBadGateway, errCodeBrokerUnavailable, "MQTT broker is unavailable.")
 	}
 
 	audit(user, reqID, topic, len(payload), "ok")
