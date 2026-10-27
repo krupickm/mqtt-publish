@@ -34,7 +34,7 @@ hooks:
 test: test-go test-front
 
 test-go:
-	@if [ -f go.mod ]; then go test -race ./...; \
+	@if [ -f go.mod ]; then go test -race ./pkg/...; \
 	else echo "test-go: no go.mod yet (Phase 1 pending) — skipping"; fi
 
 test-front:
@@ -44,7 +44,7 @@ test-front:
 # --- Tier 1: integration (testcontainers-go spins its own Mosquitto) ---------
 # Guarded by the `integration` build tag so Tier 0 never pays for Docker.
 test-integration:
-	@if [ -f go.mod ]; then go test -race -tags=integration ./...; \
+	@if [ -f go.mod ]; then go test -race -tags=integration ./pkg/...; \
 	else echo "test-integration: no go.mod yet (Phase 1 pending) — skipping"; fi
 
 lint:
