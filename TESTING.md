@@ -57,6 +57,13 @@ Covers the publish semantics that only a real broker proves (spec §Tests):
 the `mqtt-write` data source. This is both your interactive dev environment and the
 E2E target.
 
+> **Creating a data source by hand?** Point it at the broker by its compose service
+> name: URI `tcp://mosquitto:1883`, no username/password, TLS off. The plugin's
+> backend runs *inside* the Grafana container, so `localhost:1883` there is Grafana
+> itself (nothing on 1883) and *Save & test* reports **MQTT Disconnected**. The host
+> port mapping (`1883:1883`) only exposes Mosquitto to your desktop, not to Grafana.
+> The provisioned `mqtt-write` data source already uses the right URI.
+
 Typical loop:
 
 ```shell
