@@ -10,6 +10,11 @@ A small, generic Grafana data source plugin with a Go backend that publishes one
 - **Does not:** subscribe, stream, answer queries, wait for device replies, or retry. Reading stays with the upstream MQTT data source.
 - **Callers:** any frontend code inside Grafana (our control panel first), or a script using a Grafana service-account token. All go through Grafana's resource API, never to the plugin directly.
 
+## Conventions
+
+- **English throughout.** This is a public, outside-world module: identifiers, user-facing strings, log messages, error messages, config-UI labels, comments and docs are all in English. No Czech (or other localisation) anywhere. If localisation is ever wanted, it is a separate, deliberate i18n effort — not ad-hoc translated strings.
+- **Plugin id** `krupicka-mqttpublish-datasource`; **license** Apache-2.0 (as upstream, credited in `NOTICE`).
+
 ## Why a separate plugin
 
 The upstream data source is read-only, and the one attempt to add writing to it publishes through the query path, which is unsafe for commands.

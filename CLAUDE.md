@@ -27,7 +27,9 @@ Python specifics (uv/ruff/pytest) do **not** — this is Go + TypeScript:
 - **Backend:** Go, `go test -race`, `golangci-lint`, `mage` (versions follow upstream's
   latest release). **Frontend:** TypeScript, npm, `@grafana/create-plugin` structure,
   Playwright E2E.
-- **Language split:** code/identifiers English; user-facing strings Czech.
+- **Language:** English throughout — identifiers, user-facing strings, logs, error
+  messages, config-UI labels, and docs. This is a public, outside-world module, so no
+  Czech anywhere. (Existing Czech strings are tracked for cleanup; see the repo issues.)
 - **Plugin id:** `krupicka-mqttpublish-datasource`. **License:** Apache-2.0 (as upstream,
   credited in `NOTICE`).
 - Run everything through `make` — see `TESTING.md` for the test ecosystem.

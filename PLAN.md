@@ -19,7 +19,8 @@ green before moving on.
   source settings). The publish keys are this plugin's own.
 - **Versions:** whatever `create-plugin` pins for the scaffold; MQTT client
   `eclipse/paho.mqtt.golang`; Grafana dep `>=11.0.0` (dev compose: 11.3.0).
-- **Code/identifiers English; user-facing strings Czech.** Plugin id
+- **English throughout** — identifiers *and* user-facing strings, logs, error messages,
+  config-UI labels, docs (public, outside-world module; no Czech). Plugin id
   `krupicka-mqttpublish-datasource`, Apache-2.0.
 - **Everything through `make`.** `make test` is the gate; Tier-1 via
   `make test-integration` (testcontainers Mosquitto); Tier-2 `make dev` / `make e2e`.
@@ -122,7 +123,7 @@ NOTICE                  Apache-2.0 credit for the ported client code
   needed. *Done when:* a POST reaches a `mosquitto_sub` subscriber with the exact topic.
 - [ ] **WP2.9 Publish-settings UI** — add the publish-settings section (QoS, retain,
   topic filters, min role, allowed users, max payload, timeout, log payload) to the
-  `ConfigEditor` (built in WP1.3). User-facing strings in Czech. *Done when:* the
+  `ConfigEditor` (built in WP1.3). User-facing strings in English. *Done when:* the
   settings save round-trips the publish keys; a jest test covers the section.
 
 ## Phase 3 — Fail fast + integration (Tier-1, testcontainers, `-race`)
