@@ -1,11 +1,32 @@
 import React, { ChangeEvent } from 'react';
-import { InlineField, InlineSwitch, Input, SecretInput, SecretTextArea, FieldSet } from '@grafana/ui';
+import {
+  InlineField,
+  InlineSwitch,
+  Input,
+  RadioButtonGroup,
+  SecretInput,
+  SecretTextArea,
+  TagsInput,
+  FieldSet,
+} from '@grafana/ui';
 import { DataSourcePluginOptionsEditorProps } from '@grafana/data';
 import { MqttDataSourceOptions, MqttSecureJsonData } from '../types';
 
 interface Props extends DataSourcePluginOptionsEditorProps<MqttDataSourceOptions, MqttSecureJsonData> {}
 
 const LABEL_WIDTH = 18;
+
+const QOS_OPTIONS = [
+  { label: '0', value: 0 },
+  { label: '1', value: 1 },
+  { label: '2', value: 2 },
+];
+
+const ROLE_OPTIONS = [
+  { label: 'Viewer', value: 'Viewer' },
+  { label: 'Editor', value: 'Editor' },
+  { label: 'Admin', value: 'Admin' },
+];
 
 export function ConfigEditor(props: Props) {
   const { onOptionsChange, options } = props;
@@ -23,6 +44,18 @@ export function ConfigEditor(props: Props) {
       ...options,
       jsonData: { ...jsonData, tlsSkipVerify: event.currentTarget.checked },
     });
+  };
+
+  // Publish keys are written only when the user changes them; the backend applies defaults for absent keys.
+  const setJson = (patch: Partial<MqttDataSourceOptions>) => {
+    onOptionsChange({ ...options, jsonData: { ...jsonData, ...patch } });
+  };
+
+  const onNumberChange = (key: 'maxPayloadBytes' | 'publishTimeoutMs') => (event: ChangeEvent<HTMLInputElement>) => {
+    const n = Number(event.target.value);
+    if (event.target.value !== '' && !Number.isNaN(n)) {
+      setJson({ [key]: n });
+    }
   };
 
   const onSecureChange =
@@ -150,6 +183,93 @@ export function ConfigEditor(props: Props) {
             rows={6}
             onReset={onSecureReset('tlsClientKey')}
             onChange={onSecureChange('tlsClientKey')}
+          />
+        </InlineField>
+      </FieldSet>
+
+      <FieldSet label="Publish settings">
+        <InlineField label="QoS" labelWidth={LABEL_WIDTH} tooltip="MQTT quality of service for every published message">
+          <RadioButtonGroup
+            id="config-editor-qos"
+            options={QOS_OPTIONS}
+            value={jsonData.qos ?? 1}
+            onChange={(qos) => setJson({ qos })}
+          />
+        </InlineField>
+        <InlineField label="Retain" labelWidth={LABEL_WIDTH} tooltip="Ask the broker to retain published messages">
+          <InlineSwitch
+            id="config-editor-retain"
+            value={jsonData.retain ?? false}
+            onChange={(event) => setJson({ retain: event.currentTarget.checked })}
+          />
+        </InlineField>
+        <InlineField
+          label="Topic filters"
+          labelWidth={LABEL_WIDTH}
+          tooltip="MQTT topic filters that may be published to, e.g. +/+/+/set. Empty means nothing can be published (deny by default)."
+        >
+          <TagsInput
+            id="config-editor-topic-filters"
+            tags={jsonData.topicFilters ?? []}
+            onChange={(topicFilters) => setJson({ topicFilters })}
+            placeholder="Add a topic filter"
+          />
+        </InlineField>
+        <InlineField
+          label="Minimum role"
+          labelWidth={LABEL_WIDTH}
+          tooltip="Lowest Grafana organization role allowed to publish"
+        >
+          <RadioButtonGroup
+            id="config-editor-min-role"
+            options={ROLE_OPTIONS}
+            value={jsonData.minRole ?? 'Editor'}
+            onChange={(minRole) => setJson({ minRole })}
+          />
+        </InlineField>
+        <InlineField
+          label="Allowed users"
+          labelWidth={LABEL_WIDTH}
+          tooltip="Grafana logins allowed to publish. Empty means anyone with the minimum role."
+        >
+          <TagsInput
+            id="config-editor-allowed-users"
+            tags={jsonData.allowedUsers ?? []}
+            onChange={(allowedUsers) => setJson({ allowedUsers })}
+            placeholder="Add a login"
+          />
+        </InlineField>
+        <InlineField label="Max payload" labelWidth={LABEL_WIDTH} tooltip="Maximum payload size in bytes">
+          <Input
+            id="config-editor-max-payload"
+            type="number"
+            value={jsonData.maxPayloadBytes ?? 4096}
+            onChange={onNumberChange('maxPayloadBytes')}
+            width={20}
+          />
+        </InlineField>
+        <InlineField
+          label="Publish timeout"
+          labelWidth={LABEL_WIDTH}
+          tooltip="Milliseconds to wait for the broker's acknowledgement"
+        >
+          <Input
+            id="config-editor-publish-timeout"
+            type="number"
+            value={jsonData.publishTimeoutMs ?? 5000}
+            onChange={onNumberChange('publishTimeoutMs')}
+            width={20}
+          />
+        </InlineField>
+        <InlineField
+          label="Log payloads"
+          labelWidth={LABEL_WIDTH}
+          tooltip="Include the payload in logs, truncated to 256 bytes"
+        >
+          <InlineSwitch
+            id="config-editor-log-payload"
+            value={jsonData.logPayload ?? true}
+            onChange={(event) => setJson({ logPayload: event.currentTarget.checked })}
           />
         </InlineField>
       </FieldSet>

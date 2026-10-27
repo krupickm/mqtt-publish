@@ -43,4 +43,68 @@ describe('ConfigEditor', () => {
       expect.objectContaining({ secureJsonData: expect.objectContaining({ password: 's3cret' }) })
     );
   });
+
+  it('renders the publish settings without writing defaults', () => {
+    const onOptionsChange = setup();
+    for (const label of [
+      'QoS',
+      'Retain',
+      'Topic filters',
+      'Minimum role',
+      'Allowed users',
+      'Max payload',
+      'Publish timeout',
+      'Log payloads',
+    ]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.getByLabelText('Max payload')).toHaveValue(4096);
+    expect(screen.getByLabelText('Publish timeout')).toHaveValue(5000);
+    expect(onOptionsChange).not.toHaveBeenCalled();
+  });
+
+  it('writes QoS as a number', () => {
+    const onOptionsChange = setup();
+    fireEvent.click(screen.getByLabelText('2'));
+    expect(onOptionsChange).toHaveBeenCalledWith(
+      expect.objectContaining({ jsonData: expect.objectContaining({ qos: 2 }) })
+    );
+  });
+
+  it('writes the minimum role as a string', () => {
+    const onOptionsChange = setup();
+    fireEvent.click(screen.getByLabelText('Admin'));
+    expect(onOptionsChange).toHaveBeenCalledWith(
+      expect.objectContaining({ jsonData: expect.objectContaining({ minRole: 'Admin' }) })
+    );
+  });
+
+  it('toggles retain', () => {
+    const onOptionsChange = setup();
+    fireEvent.click(screen.getByLabelText('Retain'));
+    expect(onOptionsChange).toHaveBeenCalledWith(
+      expect.objectContaining({ jsonData: expect.objectContaining({ retain: true }) })
+    );
+  });
+
+  it('adds a topic filter to topicFilters', () => {
+    const onOptionsChange = setup({ jsonData: { topicFilters: ['a/+/set'] } });
+    const input = screen.getByPlaceholderText('Add a topic filter');
+    fireEvent.change(input, { target: { value: '+/+/+/set' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onOptionsChange).toHaveBeenCalledWith(
+      expect.objectContaining({ jsonData: { topicFilters: ['a/+/set', '+/+/+/set'] } })
+    );
+  });
+
+  it('writes numeric limits as numbers and ignores empty input', () => {
+    const onOptionsChange = setup();
+    fireEvent.change(screen.getByLabelText('Max payload'), { target: { value: '1024' } });
+    expect(onOptionsChange).toHaveBeenCalledWith(
+      expect.objectContaining({ jsonData: expect.objectContaining({ maxPayloadBytes: 1024 }) })
+    );
+    onOptionsChange.mockClear();
+    fireEvent.change(screen.getByLabelText('Publish timeout'), { target: { value: '' } });
+    expect(onOptionsChange).not.toHaveBeenCalled();
+  });
 });

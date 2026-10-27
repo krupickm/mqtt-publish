@@ -141,7 +141,7 @@ NOTICE                  Apache-2.0 credit for the ported client code
   `mosquitto_sub` subscriber with the exact topic + payload; 403 topic_not_allowed /
   413 / 405 / 404 and `X-Request-Id` echo all confirmed live. D2 resolved: Grafana decodes
   the path (incl. `%2F`→`/`) before `CallResource`; the plain split is correct (see D2 above).
-- [ ] **WP2.9 Publish-settings UI** — add the publish-settings section (QoS, retain,
+- [x] **WP2.9 Publish-settings UI** — add the publish-settings section (QoS, retain,
   topic filters, min role, allowed users, max payload, timeout, log payload) to the
   `ConfigEditor` (built in WP1.3). User-facing strings in English. *Done when:* the
   settings save round-trips the publish keys; a jest test covers the section.
