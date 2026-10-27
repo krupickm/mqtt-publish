@@ -13,5 +13,9 @@ import baseConfig from './.config/playwright.config';
  */
 export default defineConfig<PluginOptions>(baseConfig, {
   // Add your own configuration here.
+  // The dev stack mounts ./provisioning/grafana into Grafana, so the helper must look there.
+  use: {
+    provisioningRootDir: 'provisioning/grafana',
+  },
   // See https://grafana.com/developers/plugin-tools/how-to-guides/extend-configurations#extend-the-playwright-config for further info.
 });
