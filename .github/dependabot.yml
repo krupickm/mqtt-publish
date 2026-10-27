@@ -3,7 +3,7 @@ updates:
   - package-ecosystem: npm
     directory: '/'
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
     # Wait 5 days before updating to help circumvent supply chain attacks
     cooldown:
       default-days: 5
@@ -42,19 +42,31 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+      # Catch-all so stray dev-deps (glob, @types/node, webpack-cli, …) arrive
+      # as ONE batched PR instead of one apiece. Must stay last: a dependency
+      # joins the first group it matches.
+      dev-dependencies:
+        dependency-type: 'development'
+        patterns:
+          - '*'
 
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
     commit-message:
       prefix: 'chore(ci)'
     open-pull-requests-limit: 5
+    # One PR for all action bumps, not one per action.
+    groups:
+      github-actions:
+        patterns:
+          - '*'
 
   - package-ecosystem: 'gomod'
     directory: '/'
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
     open-pull-requests-limit: 5
     allow:
       - dependency-name: 'github.com/grafana/grafana-plugin-sdk-go'
