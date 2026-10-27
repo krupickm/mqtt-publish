@@ -148,10 +148,10 @@ NOTICE                  Apache-2.0 credit for the ported client code
 
 ## Phase 3 — Fail fast + integration (Tier-1, testcontainers, `-race`)
 
-- [ ] **WP3.1** publish QoS 0 and QoS 1; subscriber receives the exact payload.
-- [ ] **WP3.2** broker paused → 504 `broker_timeout` within `publishTimeoutMs`.
-- [ ] **WP3.3** broker down → 502 `broker_unavailable` immediately (no buffering).
-- [ ] **WP3.4** after reconnect, a subscriber receives **nothing** that was requested
+- [x] **WP3.1** publish QoS 0 and QoS 1; subscriber receives the exact payload.
+- [x] **WP3.2** broker paused → 504 `broker_timeout` within `publishTimeoutMs`.
+- [x] **WP3.3** broker down → 502 `broker_unavailable` immediately (no buffering).
+- [x] **WP3.4** after reconnect, a subscriber receives **nothing** that was requested
   while the broker was down (the fail-fast / no-offline-queue guarantee — its own test).
 - [ ] **WP3.5** auth + `aclfile` fixture (next to the test, mounted into its container):
   the broker user may publish only to `+/+/+/set`; a publish outside that is refused and
