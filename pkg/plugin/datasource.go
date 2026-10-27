@@ -13,6 +13,7 @@ import (
 var (
 	_ backend.CheckHealthHandler    = (*Datasource)(nil)
 	_ instancemgmt.InstanceDisposer = (*Datasource)(nil)
+	_ backend.CallResourceHandler   = (*Datasource)(nil)
 )
 
 // NewDatasource creates a new datasource instance.
@@ -22,16 +23,24 @@ func NewDatasource(ctx context.Context, s backend.DataSourceInstanceSettings) (i
 		return nil, err
 	}
 
+	// Parsed once and fixed per instance; a bad config fails the instance load
+	// (before any broker connection is opened).
+	settings, err := parsePublishSettings(s.JSONData)
+	if err != nil {
+		return nil, err
+	}
+
 	client, err := mqtt.NewClient(ctx, *opts, s)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Datasource{Client: client}, nil
+	return &Datasource{Client: client, Settings: settings}, nil
 }
 
 type Datasource struct {
-	Client mqtt.Client
+	Client   mqtt.Client
+	Settings PublishSettings
 }
 
 // Dispose is called by the SDK when settings change; it closes the broker connection.

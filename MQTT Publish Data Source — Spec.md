@@ -95,7 +95,7 @@ One endpoint: `POST /api/datasources/uid/{uid}/resources/publish/{topic}` publis
 
 ### Topic in the path
 
-- Each topic level is one path segment, percent-encoded on its own (`encodeURIComponent` per level), so any valid MQTT topic name fits.
+- Each topic level is one path segment, percent-encoded on its own (`encodeURIComponent` per level), so any valid MQTT topic name fits. (Confirmed live: Grafana percent-decodes the path before the plugin sees it, so the plugin splits the decoded path on `/`. A valid MQTT level never contains `/`, so this is lossless for real topics; a `%2F` would simply become a level separator.)
 - Rejected with 400: wildcards `+` and `#`, a first level starting with `$`, empty levels, a leading or trailing slash, a topic over 1024 bytes in UTF-8.
 
 ### Request

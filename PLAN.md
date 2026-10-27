@@ -36,9 +36,11 @@ green before moving on.
   buffers/resends); keep `SetAutoReconnect(true)` for recovery of the *next* request;
   wait on the publish token up to `publishTimeoutMs` → 504. The narrow
   check-then-ack race is documented, not engineered away.
-- **D2 — topic path decoding:** implement to the documented resource-routing behaviour;
-  confirm empirically in WP2.8 whether Grafana hands `CallResource` an already
-  percent-decoded path and preserves `%2F` within a level. Adjust decode to reality.
+- **D2 — topic path decoding (RESOLVED, WP2.8 live):** Grafana percent-decodes the
+  resource path before `CallResource`, including `%2F` → `/`. The handler splits the
+  already-decoded path on `/`; `%2F` is therefore a level separator, not a literal slash
+  within a level. This matches MQTT (where `/` is always the separator; a valid level
+  never contains one), so no decode workaround is needed — the plain split is correct.
 - **D3 — anonymous/nil user:** dev-environment concern only. Fail closed: a nil/absent
   user that still reaches the plugin is treated by its reported org role, else 403.
 - **D4 — scope:** Phases 1–4 below are the coding build. Phase 5 packages into the
@@ -113,20 +115,29 @@ NOTICE                  Apache-2.0 credit for the ported client code
   logPayload true. Done in `settings.go`: defaults-prefilled unmarshal (explicit `false`/`0`
   survive), ordered `Role` + `AtLeast`/`ParseRole` for WP2.3; also rejects unknown role / qos>2.
   *Tests:* defaults, overrides (incl. zero/false), invalid, `TestRole_AtLeast`.
-- [ ] **WP2.5 `mqtt.Client.Publish(topic, payload, qos, retain, timeout)`** — real impl:
-  `IsConnectionOpen()` gate (502), token wait up to timeout (504), QoS/retain from
-  settings. Unit-covered via fake in WP2.6; real broker in Phase 3.
-- [ ] **WP2.6 `publish.go` pipeline + JSON** — orchestrate validate→authorize→filter→size
-  →conn→publish→audit; build 202 receipt and the `{error,message,requestId}` body;
-  echo/generate `X-Request-Id` (≤64 chars). *Tests:* one per error code
-  (400, 403 forbidden, 403 topic_not_allowed, 413, 502, 504) + 202 receipt shape, using a
-  fake client and a synthetic plugin context.
-- [ ] **WP2.7 `CallResource` routing** — `publish/…` + POST → pipeline; any other path →
-  404 `not_found`; non-POST on `publish/…` → 405 `method_not_allowed`; register the
-  `CallResourceHandler` assertion. *Tests:* routing table.
-- [ ] **WP2.8 Real-Grafana confirmation (resolves D2)** — curl example works end to end
-  through `make dev`; verify how percent-encoded topic levels arrive and fix decode if
-  needed. *Done when:* a POST reaches a `mosquitto_sub` subscriber with the exact topic.
+- [x] **WP2.5 `mqtt.Client.Publish(topic, payload, qos, retain, timeout)`** — real impl:
+  `IsConnectionOpen()` gate before any paho call, token wait up to timeout, QoS/retain
+  passed through. Done: HTTP-agnostic sentinels `mqtt.ErrNotConnected` / `mqtt.ErrTimeout`
+  (`errors.Is`-matchable); a broker-rejected publish wraps `token.Error()`. Fake-paho unit
+  tests cover not-connected (no paho call), success, timeout, token error.
+- [x] **WP2.6 `publish.go` pipeline + JSON** — `runPublish` orchestrates
+  validate→authorize→filter→size→publish→audit-seam→respond. 202 receipt
+  `{requestId,topic,qos,retain,bytes,publishedAt}` (spec shape); error body
+  `{error,message,requestId}`; `X-Request-Id` echoed (≤64) else generated (crypto/rand hex).
+  Error map: invalid_topic 400, forbidden 403, topic_not_allowed 403, payload_too_large 413,
+  broker_unavailable 502 (incl. broker-rejected), broker_timeout 504. Audit is a one-line seam
+  (full audit = WP4.1). Messages currently Czech — English conversion tracked (see repo issues).
+  *Tests:* one per code + 202 shape + request-id, fake client + synthetic context.
+- [x] **WP2.7 `CallResource` routing** — `publish/…` + POST → pipeline; any other path →
+  404 `not_found`; non-POST on `publish/…` → 405 `method_not_allowed`;
+  `CallResourceHandler` assertion registered. `PublishSettings` parsed once in
+  `NewDatasource` (fixed per instance; bad config fails the load, before the broker opens);
+  `X-Request-Id` header read case-insensitively. *Tests:* routing table + invalid-settings load.
+- [x] **WP2.8 Real-Grafana confirmation (resolves D2)** — done against the `make dev` stack
+  (Grafana 13.2.0 + Mosquitto). A POST to `publish/reactor1/jacket/temp/set` reached a
+  `mosquitto_sub` subscriber with the exact topic + payload; 403 topic_not_allowed /
+  413 / 405 / 404 and `X-Request-Id` echo all confirmed live. D2 resolved: Grafana decodes
+  the path (incl. `%2F`→`/`) before `CallResource`; the plain split is correct (see D2 above).
 - [ ] **WP2.9 Publish-settings UI** — add the publish-settings section (QoS, retain,
   topic filters, min role, allowed users, max payload, timeout, log payload) to the
   `ConfigEditor` (built in WP1.3). User-facing strings in English. *Done when:* the

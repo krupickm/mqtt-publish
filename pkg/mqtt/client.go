@@ -20,6 +20,12 @@ import (
 // client keeps retrying in the background, so a slow broker is not fatal.
 const connectWait = 5 * time.Second
 
+// Sentinels are HTTP-agnostic; the publish pipeline maps them to status codes.
+var (
+	ErrNotConnected = errors.New("mqtt: broker not connected")
+	ErrTimeout      = errors.New("mqtt: publish timed out")
+)
+
 type Client interface {
 	IsConnected() bool
 	Publish(topic string, payload []byte, qos byte, retain bool, timeout time.Duration) error
@@ -118,9 +124,21 @@ func (c *client) IsConnected() bool {
 	return c.client.IsConnectionOpen()
 }
 
-// Publish is a stub; the fail-fast implementation lands in WP2.5.
-func (c *client) Publish(_ string, _ []byte, _ byte, _ bool, _ time.Duration) error {
-	return errors.New("publish not implemented")
+// Publish fails fast: nothing is handed to paho while the connection is down,
+// so a late command can never sit in a buffer and fire after reconnect.
+func (c *client) Publish(topic string, payload []byte, qos byte, retain bool, timeout time.Duration) error {
+	if !c.client.IsConnectionOpen() {
+		return ErrNotConnected
+	}
+
+	token := c.client.Publish(topic, qos, retain, payload)
+	if !token.WaitTimeout(timeout) {
+		return ErrTimeout
+	}
+	if err := token.Error(); err != nil {
+		return fmt.Errorf("publish failed: %w", err)
+	}
+	return nil
 }
 
 func (c *client) Dispose() {
