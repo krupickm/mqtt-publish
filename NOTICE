@@ -1,0 +1,5 @@
+MQTT Publish data source (krupicka-mqttpublish-datasource)
+
+This product includes software derived from grafana/mqtt-datasource
+(https://github.com/grafana/mqtt-datasource), Copyright Grafana Labs,
+licensed under the Apache License, Version 2.0.

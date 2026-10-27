@@ -1,0 +1,156 @@
+# Implementation plan — build checklist
+
+Derived from `MQTT Publish Data Source — Spec.md`. Work packages (WP) are small and
+independently testable; a coding agent takes **one WP at a time**, writes its tests,
+and runs the gate (`make test`, plus `make test-integration` for Tier-1 WPs) until
+green before moving on.
+
+## Cross-cutting principles
+
+- **Fresh scaffold; upstream is inspiration, not a base.** Start from
+  `@grafana/create-plugin` (a datasource with a Go backend — the same structure
+  upstream uses), then hand-port the ~150 lines of MQTT connection code (paho client
+  construction, TLS, PDC proxy, the `Options` settings struct, health check) from
+  `grafana/mqtt-datasource` as reference. **No fork, no dependency on upstream, no
+  release tracking, no upstream PR.** The lifted code keeps upstream's Apache-2.0
+  credit in `NOTICE`.
+- **Keep the ported config surface compatible.** The connection `jsonData` /
+  `secureJsonData` keys match upstream's so provisioning carries over (spec §Data
+  source settings). The publish keys are this plugin's own.
+- **Versions:** whatever `create-plugin` pins for the scaffold; MQTT client
+  `eclipse/paho.mqtt.golang`; Grafana dep `>=11.0.0` (dev compose: 11.3.0).
+- **Code/identifiers English; user-facing strings Czech.** Plugin id
+  `krupicka-mqttpublish-datasource`, Apache-2.0.
+- **Everything through `make`.** `make test` is the gate; Tier-1 via
+  `make test-integration` (testcontainers Mosquitto); Tier-2 `make dev` / `make e2e`.
+
+> **Spec note:** §"Project, tests and packaging" says the repo "starts as a copy of
+> grafana/mqtt-datasource." That is superseded — it is *inspired by* upstream (fresh
+> scaffold + hand-ported client), not a copy. Apache-2.0 `NOTICE` credit stands.
+
+## Locked decisions
+
+- **D1 — fail fast:** `CleanSession(true)`; gate every publish on `IsConnectionOpen()`
+  → 502 *before* calling `paho.Publish` (nothing handed to paho while down, so nothing
+  buffers/resends); keep `SetAutoReconnect(true)` for recovery of the *next* request;
+  wait on the publish token up to `publishTimeoutMs` → 504. The narrow
+  check-then-ack race is documented, not engineered away.
+- **D2 — topic path decoding:** implement to the documented resource-routing behaviour;
+  confirm empirically in WP2.8 whether Grafana hands `CallResource` an already
+  percent-decoded path and preserves `%2F` within a level. Adjust decode to reality.
+- **D3 — anonymous/nil user:** dev-environment concern only. Fail closed: a nil/absent
+  user that still reaches the plugin is treated by its reported org role, else 403.
+- **D4 — scope:** Phases 1–4 below are the coding build. Phase 5 packages into the
+  **IPC Grafana instance** (not CERIT k8s), validated locally in the full staging
+  stack first. Phases 6–7 (public release, upstream PR) are out for now.
+
+## Target layout (scaffold + ported/new files marked)
+
+```
+pkg/
+  main.go               scaffold entrypoint
+  mqtt/client.go        ported: { IsConnected; Publish; Dispose } + connect/TLS/proxy
+  plugin/
+    datasource.go       scaffold: instance mgmt, settings parse, health; QueryData left unimplemented
+    publish.go   (new)  the 7-step pipeline orchestrator (CallResource)
+    topic.go     (new)  pure: parseTopicPath(), matchFilters()
+    audit.go     (new)  one structured log line per request
+src/
+  plugin.json           id/name set; declared not queryable
+  components/ConfigEditor  connection + publish-settings section
+NOTICE                  Apache-2.0 credit for the ported client code
+```
+
+---
+
+## Phase 1 — Scaffold + port (test = builds, loads, Save & test works)
+
+- [x] **WP1.1 Scaffold.** `@grafana/create-plugin` → datasource with a Go backend,
+  landed in this repo **without clobbering** the existing scaffold files (`Makefile`,
+  `docker-compose.yaml`, `README.md`, `TESTING.md`, `PLAN.md`, the spec, `provisioning/`,
+  `.githooks/`, `.gitignore`, `CLAUDE.md`). Set plugin id
+  `krupicka-mqttpublish-datasource`, name "MQTT Publish"; add `NOTICE`. *Done when:*
+  `make build` produces `./dist`, and `make test` passes on the generated stubs.
+- [x] **WP1.2 Port the MQTT client + health.** Done. `pkg/mqtt/client.go`
+  (`{ IsConnected; Publish(stub); Dispose }`, `CleanSession(true)`, PDC proxy ported),
+  `pkg/mqtt/proxy.go`, `pkg/plugin/datasource.go` (settings parse, instance mgmt),
+  `pkg/plugin/health.go`. `plugin.json` `metrics:false` (picker only lists
+  `metrics:true`); `QueryData` unimplemented → `/api/ds/query` 404. Dev stack: health
+  → MQTT Connected; bad-URI → MQTT Disconnected.
+  - **Accepted deviations:** (a) `SetConnectRetry(true)` + 5s interval so an instance
+    created while the broker is down recovers without a settings change — `NewClient`
+    no longer errors on broker-down; health reflects real state. *Re-verify this does
+    not undermine fail-fast in WP3.3/3.4* (our 502 gate is `IsConnectionOpen()`, so no
+    publish is ever handed to paho while down — should hold). (b) Generated
+    `pkg/models` (apiKey/path stub) deleted as dead code. (c) Wrong-password proof
+    deferred to Phase 3 (dev Mosquitto is anonymous); bad-URI exercises the same
+    disconnected path.
+
+- [ ] **WP1.3 Frontend ConfigEditor** *(carried over; not needed for Go-dev milestone,
+  needed before the publish-settings UI and E2E).* The generated `ConfigEditor` still
+  shows stub `apiKey`/`path` fields and `QueryEditor.tsx` is a dead stub. Port
+  upstream's connection fields (URI, client ID, username/password, TLS) into
+  `ConfigEditor`; delete the query editor. The publish-settings section is added later
+  in WP2.9. *Done when:* the settings page in dev shows the real connection fields and
+  *Save & test* works from the UI.
+
+## Phase 2 — Publish endpoint (Tier-0 unit tests)
+
+- [ ] **WP2.1 `topic.go: parseTopicPath(levels) (string, error)`** — join levels; reject
+  `+`/`#`, first level leading `$`, empty levels, leading/trailing slash, >1024 B UTF-8
+  → `invalid_topic`. *Tests:* valid table + one per rejection rule.
+- [ ] **WP2.2 `topic.go: matchFilters(topic, filters) bool`** — MQTT `+`/`#` semantics;
+  empty filters = deny. *Tests:* `+/+/+/set` hit/miss, `#`, multi-level, deny-by-default.
+- [ ] **WP2.3 `authorize(user, settings) error`** — role ≥ `minRole`; membership in
+  `allowedUsers` when set. *Tests:* the full role × allowedUsers matrix.
+- [ ] **WP2.4 Publish settings parse + defaults** — qos 1, retain false, topicFilters
+  empty, minRole Editor, allowedUsers empty, maxPayloadBytes 4096, publishTimeoutMs 5000,
+  logPayload true. *Tests:* defaults when absent; overrides honoured.
+- [ ] **WP2.5 `mqtt.Client.Publish(topic, payload, qos, retain, timeout)`** — real impl:
+  `IsConnectionOpen()` gate (502), token wait up to timeout (504), QoS/retain from
+  settings. Unit-covered via fake in WP2.6; real broker in Phase 3.
+- [ ] **WP2.6 `publish.go` pipeline + JSON** — orchestrate validate→authorize→filter→size
+  →conn→publish→audit; build 202 receipt and the `{error,message,requestId}` body;
+  echo/generate `X-Request-Id` (≤64 chars). *Tests:* one per error code
+  (400, 403 forbidden, 403 topic_not_allowed, 413, 502, 504) + 202 receipt shape, using a
+  fake client and a synthetic plugin context.
+- [ ] **WP2.7 `CallResource` routing** — `publish/…` + POST → pipeline; any other path →
+  404 `not_found`; non-POST on `publish/…` → 405 `method_not_allowed`; register the
+  `CallResourceHandler` assertion. *Tests:* routing table.
+- [ ] **WP2.8 Real-Grafana confirmation (resolves D2)** — curl example works end to end
+  through `make dev`; verify how percent-encoded topic levels arrive and fix decode if
+  needed. *Done when:* a POST reaches a `mosquitto_sub` subscriber with the exact topic.
+- [ ] **WP2.9 Publish-settings UI** — add the publish-settings section (QoS, retain,
+  topic filters, min role, allowed users, max payload, timeout, log payload) to the
+  `ConfigEditor` (built in WP1.3). User-facing strings in Czech. *Done when:* the
+  settings save round-trips the publish keys; a jest test covers the section.
+
+## Phase 3 — Fail fast + integration (Tier-1, testcontainers, `-race`)
+
+- [ ] **WP3.1** publish QoS 0 and QoS 1; subscriber receives the exact payload.
+- [ ] **WP3.2** broker paused → 504 `broker_timeout` within `publishTimeoutMs`.
+- [ ] **WP3.3** broker down → 502 `broker_unavailable` immediately (no buffering).
+- [ ] **WP3.4** after reconnect, a subscriber receives **nothing** that was requested
+  while the broker was down (the fail-fast / no-offline-queue guarantee — its own test).
+- [ ] **WP3.5** auth + `aclfile` fixture (next to the test, mounted into its container):
+  the broker user may publish only to `+/+/+/set`; a publish outside that is refused and
+  surfaces as an error.
+
+## Phase 4 — Audit log (Tier-0 + asserted in Tier-1)
+
+- [ ] **WP4.1 `audit.go`** — exactly one structured line per request (accepted or
+  rejected): time, request id, user login + role, ds uid, topic, payload size, payload
+  (truncated to 256 B when `logPayload`), result code, broker latency. *Tests:* one line
+  per outcome; truncation; all fields present.
+
+## Phase 5 — Package into IPC Grafana (local full staging first; no CERIT k8s)
+
+- [ ] Build `linux/amd64` backend; load unsigned via
+  `GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS`. Validate the whole thing in the local
+  full staging stack, then provision `mqtt-write` in the IPC Grafana; broker user
+  `grafana-write` restricted to `…/set` by ACL.
+
+## Out of scope
+
+Subscribe/stream/query, MQTT v5, per-request QoS/retain, retries/offline queue,
+device-reply waiting, payload validation, and Phases 6–7 (public release, upstream PR).
