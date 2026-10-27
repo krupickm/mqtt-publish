@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
-	"github.com/grafana/grafana-plugin-sdk-go/backend/log"
 	"github.com/krupickm/mqttpublish-datasource/pkg/mqtt"
 )
 
@@ -69,25 +68,29 @@ func errorResponse(status int, code, message, reqID string) *backend.CallResourc
 	return jsonResponse(status, reqID, errorBody{Error: code, Message: message, RequestID: reqID})
 }
 
-// audit is the seam for the full audit log (WP4.1); for now one log line.
-func audit(user *backend.User, reqID, topic string, size int, result string) {
-	login, role := "", ""
-	if user != nil {
-		login, role = user.Login, user.Role
-	}
-	log.DefaultLogger.Info("publish", "requestId", reqID, "user", login, "role", role,
-		"topic", topic, "bytes", size, "result", result)
-}
-
 // runPublish is the publish pipeline: validate, authorize, filter, size,
 // publish, audit, respond. It is independent of HTTP routing.
 func (d *Datasource) runPublish(_ context.Context, user *backend.User, settings PublishSettings,
 	topicLevels []string, payload []byte, reqID string) *backend.CallResourceResponse {
 	reqID = resolveRequestID(reqID)
 
-	fail := func(topic string, status int, code, msg string) *backend.CallResourceResponse {
-		audit(user, reqID, topic, len(payload), code)
+	login, role := "", ""
+	if user != nil {
+		login, role = user.Login, user.Role
+	}
+	record := func(topic, result string, latency time.Duration) {
+		audit(auditRecord{
+			reqID: reqID, login: login, role: role, dsUID: d.UID, topic: topic,
+			size: len(payload), payload: payload, logPayload: settings.LogPayload,
+			result: result, latency: latency,
+		})
+	}
+	failAfter := func(latency time.Duration, topic string, status int, code, msg string) *backend.CallResourceResponse {
+		record(topic, code, latency)
 		return errorResponse(status, code, msg, reqID)
+	}
+	fail := func(topic string, status int, code, msg string) *backend.CallResourceResponse {
+		return failAfter(0, topic, status, code, msg)
 	}
 
 	topic, err := parseTopicPath(topicLevels)
@@ -105,17 +108,19 @@ func (d *Datasource) runPublish(_ context.Context, user *backend.User, settings 
 	}
 
 	timeout := time.Duration(settings.PublishTimeoutMs) * time.Millisecond
+	start := time.Now()
 	err = d.Client.Publish(topic, payload, settings.QoS, settings.Retain, timeout)
+	latency := time.Since(start)
 	switch {
 	case err == nil:
 	case errors.Is(err, mqtt.ErrTimeout):
-		return fail(topic, http.StatusGatewayTimeout, errCodeBrokerTimeout,
+		return failAfter(latency, topic, http.StatusGatewayTimeout, errCodeBrokerTimeout,
 			"Timed out publishing to the broker.")
 	default: // ErrNotConnected and broker-side failures alike
-		return fail(topic, http.StatusBadGateway, errCodeBrokerUnavailable, "MQTT broker is unavailable.")
+		return failAfter(latency, topic, http.StatusBadGateway, errCodeBrokerUnavailable, "MQTT broker is unavailable.")
 	}
 
-	audit(user, reqID, topic, len(payload), "ok")
+	record(topic, "ok", latency)
 	return jsonResponse(http.StatusAccepted, reqID, receipt{
 		RequestID:   reqID,
 		Topic:       topic,

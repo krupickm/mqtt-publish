@@ -159,7 +159,7 @@ NOTICE                  Apache-2.0 credit for the ported client code
 
 ## Phase 4 — Audit log (Tier-0 + asserted in Tier-1)
 
-- [ ] **WP4.1 `audit.go`** — exactly one structured line per request (accepted or
+- [x] **WP4.1 `audit.go`** — exactly one structured line per request (accepted or
   rejected): time, request id, user login + role, ds uid, topic, payload size, payload
   (truncated to 256 B when `logPayload`), result code, broker latency. *Tests:* one line
   per outcome; truncation; all fields present.
