@@ -1,34 +1,28 @@
 import { DataSourceJsonData } from '@grafana/data';
 import { DataQuery } from '@grafana/schema';
 
-export interface MyQuery extends DataQuery {
-  queryText?: string;
-  constant: number;
-}
+/**
+ * The plugin is write-only and has no query editor; the type exists only
+ * because DataSourcePlugin needs a query type parameter.
+ */
+export interface MqttQuery extends DataQuery {}
 
-export const DEFAULT_QUERY: Partial<MyQuery> = {
-  constant: 6.5,
-};
-
-export interface DataPoint {
-  Time: number;
-  Value: number;
-}
-
-export interface DataSourceResponse {
-  datapoints: DataPoint[];
+/**
+ * Plain connection options. Keys must match the Go `Options` json tags in pkg/mqtt/client.go.
+ */
+export interface MqttDataSourceOptions extends DataSourceJsonData {
+  uri?: string;
+  clientID?: string;
+  username?: string;
+  tlsSkipVerify?: boolean;
 }
 
 /**
- * These are options configured for each DataSource instance
+ * Secrets, stored in secureJsonData and never sent back to the frontend.
  */
-export interface MyDataSourceOptions extends DataSourceJsonData {
-  path?: string;
-}
-
-/**
- * Value that is used in the backend, but never sent over HTTP to the frontend
- */
-export interface MySecureJsonData {
-  apiKey?: string;
+export interface MqttSecureJsonData {
+  password?: string;
+  tlsCACert?: string;
+  tlsClientCert?: string;
+  tlsClientKey?: string;
 }
