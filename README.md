@@ -7,7 +7,7 @@ reading stays upstream, this plugin only publishes.
 
 Derived from [`grafana/mqtt-datasource`](https://github.com/grafana/mqtt-datasource)
 (Apache-2.0) with querying/streaming removed and a publish resource endpoint added.
-Design and rationale: [`MQTT Publish Data Source — Spec.md`](./MQTT%20Publish%20Data%20Source%20—%20Spec.md).
+Design and rationale: [`MQTT Publish Data Source — Spec.md`](https://github.com/krupickm/mqtt-publish/blob/main/MQTT%20Publish%20Data%20Source%20—%20Spec.md).
 
 ## Publish
 
@@ -25,7 +25,7 @@ QoS/retain, and the broker ACL is the last line of defence.
 
 ## Develop & test
 
-Everything runs through `make` on a laptop with Docker. See **[TESTING.md](./TESTING.md)**.
+Everything runs through `make` on a laptop with Docker. See **[TESTING.md](https://github.com/krupickm/mqtt-publish/blob/main/TESTING.md)**.
 
 ```shell
 make test              # Go unit + frontend unit — no Docker, the fast gate
@@ -34,10 +34,27 @@ make dev               # local Grafana (:3000) + Mosquitto, plugin provisioned
 make e2e               # Playwright against the dev stack
 ```
 
-## Status
+## Install
 
-Scaffolded, no plugin code yet — next step is deriving from upstream (Phase 1 in the spec).
+Releases ship an **unsigned** zip (`krupicka-mqttpublish-datasource-<version>.zip`, built
+for linux/darwin/windows) on the GitHub release page. Unzip it into Grafana's plugin
+directory and allow it to load unsigned:
+
+```shell
+unzip krupicka-mqttpublish-datasource-1.0.0.zip -d /var/lib/grafana/plugins/
+# grafana.ini [plugins] allow_loading_unsigned_plugins, or:
+GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=krupicka-mqttpublish-datasource
+```
+
+Or let Grafana fetch it on start:
+`GF_PLUGINS_PREINSTALL_SYNC=krupicka-mqttpublish-datasource@1.0.0@<zip URL>`.
+
+Requires Grafana >= 13.2. Provision an instance like
+[`provisioning/grafana/datasources`](https://github.com/krupickm/mqtt-publish/blob/main/provisioning/grafana/datasources) (connection keys as
+upstream; `qos`, `retain`, `topicFilters`, `minRole`, `maxPayloadBytes`,
+`publishTimeoutMs`, `logPayload` are the publish settings), and restrict the broker user
+by ACL to the topics it may write.
 
 ## License
 
-Apache-2.0, as upstream. See `NOTICE` (added during Phase 1).
+Apache-2.0, as upstream. See `NOTICE`.
