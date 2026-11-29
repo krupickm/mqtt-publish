@@ -50,7 +50,7 @@ Or let Grafana fetch it on start:
 `GF_PLUGINS_PREINSTALL_SYNC=krupicka-mqttpublish-datasource@1.0.0@<zip URL>`.
 
 Requires Grafana >= 13.2. Provision an instance like
-[`provisioning/grafana/datasources`](https://github.com/krupickm/mqtt-publish/blob/main/provisioning/grafana/datasources) (connection keys as
+[`provisioning/grafana/datasources`](https://github.com/krupickm/mqtt-publish/tree/main/provisioning/grafana/datasources) (connection keys as
 upstream; `qos`, `retain`, `topicFilters`, `minRole`, `maxPayloadBytes`,
 `publishTimeoutMs`, `logPayload` are the publish settings), and restrict the broker user
 by ACL to the topics it may write.
