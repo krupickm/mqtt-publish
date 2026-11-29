@@ -7,11 +7,11 @@
   "backend": true,
   "executable": "gpx_mqtt_publish",
   "info": {
-    "description": "",
+    "description": "Write-only MQTT data source: publishes one message per authorized HTTP request",
     "author": {
       "name": "Krupicka"
     },
-    "keywords": ["datasource"],
+    "keywords": ["datasource", "mqtt", "publish"],
     "logos": {
       "small": "img/logo.svg",
       "large": "img/logo.svg"

@@ -43,7 +43,7 @@ Python specifics (uv/ruff/pytest) do **not** — this is Go + TypeScript:
 - **`make e2e`** — Playwright against that stack.
 
 ## Status
-Scaffolded: CLAUDE.md, Makefile, docker-compose dev stack (Grafana + Mosquitto),
-provisioning, git hooks, TESTING.md, README. **No plugin code yet.**
-Next: Phase 1 — derive from `grafana/mqtt-datasource` (copy, strip query/stream,
-rename to `krupicka-mqttpublish-datasource`, add `NOTICE`), then wire `make build`.
+Phases 1–5 done and merged (publish endpoint, fail-fast, audit log, integration tests,
+local full-staging validation). Released as `v1.0.0`: pushing a `v*` tag runs
+`.github/workflows/release.yml`, which builds an unsigned zip into a **draft** GitHub
+release (publish it by hand). Remaining: provision `mqtt-write` in the IPC Grafana (PLAN.md Phase 5).

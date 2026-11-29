@@ -32,3 +32,4 @@ yarn-error.log*
 .vscode/
 .idea/
 .DS_Store
+/krupicka-mqttpublish-datasource-*.zip*
