@@ -78,5 +78,13 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
-  "packageManager": "npm@11.13.0"
+  "packageManager": "npm@11.13.0",
+  "overrides": {
+    "react-router-dom-v5-compat": {
+      "react-router": "7.18.7"
+    },
+    "react-router-dom": {
+      "react-router": "5.3.4"
+    }
+  }
 }

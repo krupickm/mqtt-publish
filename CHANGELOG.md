@@ -5,6 +5,9 @@
 - Per-message QoS/retain override: `?qos=0|1|2` and `?retain=true|false` on the publish
   request; the instance settings become defaults (labelled "Default QoS" / "Default retain").
   Invalid or malformed values return 400 `invalid_option`. Audit lines now include `qos` and `retain`.
+- Dependency security updates (npm audit fix; react-router pinned to patched versions via
+  `overrides`, since `@grafana/ui` still depends on react-router 6). Build-time only: Grafana
+  provides `@grafana/ui` at runtime.
 
 ## 1.0.0
 
