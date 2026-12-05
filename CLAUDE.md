@@ -6,7 +6,8 @@ Write-only companion to Grafana's read-only MQTT data source. Full design:
 `MQTT Publish Data Source — Spec.md`.
 
 ## Scope
-Publish a payload to a topic on an explicit `POST .../resources/publish/{topic}`,
+Publish a payload to a topic on an explicit `POST .../resources/publish/{topic}`
+(QoS/retain: instance defaults, overridable per message via `?qos=` / `?retain=`),
 after authorizing the caller and matching the topic against an allow-list; log
 every attempt. Derived from `grafana/mqtt-datasource` (Apache-2.0) with querying
 and streaming stripped out and the publish path added.
@@ -18,7 +19,6 @@ and streaming stripped out and the publish path added.
   worse than an error (fail fast with 502).
 - No device-reply waiting, no payload value/interlock validation (downstream's job).
 - No MQTT v5. v3.1.1 only.
-- No per-request QoS/retain — fixed per data source instance.
 
 ## Conventions
 Global prefs + the `dev-environment` toolkit skill apply **in spirit** (XP/simplicity,
@@ -44,6 +44,6 @@ Python specifics (uv/ruff/pytest) do **not** — this is Go + TypeScript:
 
 ## Status
 Phases 1–5 done and merged (publish endpoint, fail-fast, audit log, integration tests,
-local full-staging validation). Released as `v1.0.0`: pushing a `v*` tag runs
+local full-staging validation). Released as `v1.1.0` (per-message QoS/retain override; `v1.0.0` initial): pushing a `v*` tag runs
 `.github/workflows/release.yml`, which builds an unsigned zip into a **draft** GitHub
 release (publish it by hand). Remaining: provision `mqtt-write` in the IPC Grafana (PLAN.md Phase 5).

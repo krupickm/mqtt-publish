@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
@@ -19,6 +20,7 @@ const (
 	errCodePayloadTooLarge   = "payload_too_large"
 	errCodeBrokerUnavailable = "broker_unavailable"
 	errCodeBrokerTimeout     = "broker_timeout"
+	errCodeInvalidOption     = "invalid_option"
 
 	maxRequestIDLen = 64
 )
@@ -71,17 +73,18 @@ func errorResponse(status int, code, message, reqID string) *backend.CallResourc
 // runPublish is the publish pipeline: validate, authorize, filter, size,
 // publish, audit, respond. It is independent of HTTP routing.
 func (d *Datasource) runPublish(_ context.Context, user *backend.User, settings PublishSettings,
-	topicLevels []string, payload []byte, reqID string) *backend.CallResourceResponse {
+	topicLevels []string, rawQuery string, payload []byte, reqID string) *backend.CallResourceResponse {
 	reqID = resolveRequestID(reqID)
 
 	login, role := "", ""
 	if user != nil {
 		login, role = user.Login, user.Role
 	}
+	qos, retain := settings.QoS, settings.Retain // instance defaults; query may override
 	record := func(topic, result string, latency time.Duration) {
 		audit(auditRecord{
 			reqID: reqID, login: login, role: role, dsUID: d.UID, topic: topic,
-			size: len(payload), payload: payload, logPayload: settings.LogPayload,
+			qos: qos, retain: retain, size: len(payload), payload: payload, logPayload: settings.LogPayload,
 			result: result, latency: latency,
 		})
 	}
@@ -97,6 +100,22 @@ func (d *Datasource) runPublish(_ context.Context, user *backend.User, settings 
 	if err != nil {
 		return fail("", http.StatusBadRequest, errCodeInvalidTopic, "Invalid MQTT topic.")
 	}
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return fail(topic, http.StatusBadRequest, errCodeInvalidOption, "Malformed query string.")
+	}
+	if v, ok := query["qos"]; ok {
+		if len(v) != 1 || (v[0] != "0" && v[0] != "1" && v[0] != "2") {
+			return fail(topic, http.StatusBadRequest, errCodeInvalidOption, "qos must be 0, 1 or 2.")
+		}
+		qos = v[0][0] - '0'
+	}
+	if v, ok := query["retain"]; ok {
+		if len(v) != 1 || (v[0] != "true" && v[0] != "false") {
+			return fail(topic, http.StatusBadRequest, errCodeInvalidOption, "retain must be true or false.")
+		}
+		retain = v[0] == "true"
+	}
 	if err := authorize(user, settings); err != nil {
 		return fail(topic, http.StatusForbidden, errCodeForbidden, "You are not allowed to publish.")
 	}
@@ -109,7 +128,7 @@ func (d *Datasource) runPublish(_ context.Context, user *backend.User, settings 
 
 	timeout := time.Duration(settings.PublishTimeoutMs) * time.Millisecond
 	start := time.Now()
-	err = d.Client.Publish(topic, payload, settings.QoS, settings.Retain, timeout)
+	err = d.Client.Publish(topic, payload, qos, retain, timeout)
 	latency := time.Since(start)
 	switch {
 	case err == nil:
@@ -124,8 +143,8 @@ func (d *Datasource) runPublish(_ context.Context, user *backend.User, settings 
 	return jsonResponse(http.StatusAccepted, reqID, receipt{
 		RequestID:   reqID,
 		Topic:       topic,
-		QoS:         settings.QoS,
-		Retain:      settings.Retain,
+		QoS:         qos,
+		Retain:      retain,
 		Bytes:       len(payload),
 		PublishedAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
 	})

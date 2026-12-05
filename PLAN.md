@@ -183,5 +183,5 @@ NOTICE                  Apache-2.0 credit for the ported client code
 
 ## Out of scope
 
-Subscribe/stream/query, MQTT v5, per-request QoS/retain, retries/offline queue,
+Subscribe/stream/query, MQTT v5, retries/offline queue,
 device-reply waiting, payload validation, and Phases 6–7 (public release, upstream PR).

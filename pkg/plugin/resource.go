@@ -34,7 +34,10 @@ func (d *Datasource) CallResource(ctx context.Context, req *backend.CallResource
 	// representable (and a valid MQTT level never contains one).
 	levels := segments[1:]
 
-	return sender.Send(d.runPublish(ctx, req.PluginContext.User, d.Settings, levels, req.Body, requestIDHeader(req.Headers)))
+	// Path excludes the query; URL is the full forwarded URL.
+	_, rawQuery, _ := strings.Cut(req.URL, "?")
+
+	return sender.Send(d.runPublish(ctx, req.PluginContext.User, d.Settings, levels, rawQuery, req.Body, requestIDHeader(req.Headers)))
 }
 
 // requestIDHeader looks up X-Request-Id case-insensitively; the map keys are
