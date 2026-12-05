@@ -45,13 +45,13 @@ for linux/darwin/windows) on the GitHub release page. Unzip it into Grafana's pl
 directory and allow it to load unsigned:
 
 ```shell
-unzip krupicka-mqttpublish-datasource-1.0.0.zip -d /var/lib/grafana/plugins/
+unzip krupicka-mqttpublish-datasource-1.1.0.zip -d /var/lib/grafana/plugins/
 # grafana.ini [plugins] allow_loading_unsigned_plugins, or:
 GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=krupicka-mqttpublish-datasource
 ```
 
 Or let Grafana fetch it on start:
-`GF_PLUGINS_PREINSTALL_SYNC=krupicka-mqttpublish-datasource@1.0.0@<zip URL>`.
+`GF_PLUGINS_PREINSTALL_SYNC=krupicka-mqttpublish-datasource@1.1.0@<zip URL>`.
 
 Requires Grafana >= 13.2. Provision an instance like
 [`provisioning/grafana/datasources`](https://github.com/krupickm/mqtt-publish/tree/main/provisioning/grafana/datasources) (connection keys as

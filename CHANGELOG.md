@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Per-message QoS/retain override: `?qos=0|1|2` and `?retain=true|false` on the publish
   request; the instance settings become defaults (labelled "Default QoS" / "Default retain").

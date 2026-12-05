@@ -44,6 +44,6 @@ Python specifics (uv/ruff/pytest) do **not** — this is Go + TypeScript:
 
 ## Status
 Phases 1–5 done and merged (publish endpoint, fail-fast, audit log, integration tests,
-local full-staging validation). Released as `v1.0.0`: pushing a `v*` tag runs
+local full-staging validation). Released as `v1.1.0` (per-message QoS/retain override; `v1.0.0` initial): pushing a `v*` tag runs
 `.github/workflows/release.yml`, which builds an unsigned zip into a **draft** GitHub
 release (publish it by hand). Remaining: provision `mqtt-write` in the IPC Grafana (PLAN.md Phase 5).

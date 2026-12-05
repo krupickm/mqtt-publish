@@ -102,7 +102,7 @@ One endpoint: `POST /api/datasources/uid/{uid}/resources/publish/{topic}` publis
 
 - **Body:** the MQTT payload, byte for byte. Any `Content-Type` is accepted; the plugin does not parse it. An empty body publishes a zero-length payload.
 - **`X-Request-Id`** (optional, up to 64 characters): echoed in the receipt and the audit log; generated if absent.
-- **`?qos=0|1|2`** and **`?retain=true|false`** (optional query parameters): override the instance's default QoS and retain for this one message. Absent means the default; any other value is rejected with 400 `invalid_option`. The receipt and the audit log always show the values actually used. (Added after v1.0.0; additive, so existing callers are unaffected.)
+- **`?qos=0|1|2`** and **`?retain=true|false`** (optional query parameters): override the instance's default QoS and retain for this one message. Absent means the default; any other value is rejected with 400 `invalid_option`. The receipt and the audit log always show the values actually used. (Added in v1.1.0; additive, so existing callers are unaffected.)
 
 ### Response
 
