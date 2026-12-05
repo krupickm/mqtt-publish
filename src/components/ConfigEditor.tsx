@@ -188,7 +188,9 @@ export function ConfigEditor(props: Props) {
       </FieldSet>
 
       <FieldSet label="Publish settings">
-        <InlineField label="QoS" labelWidth={LABEL_WIDTH} tooltip="MQTT quality of service for every published message">
+        <InlineField label="Default QoS"
+          labelWidth={LABEL_WIDTH}
+          tooltip="MQTT quality of service used unless a request overrides it with ?qos=0|1|2">
           <RadioButtonGroup
             id="config-editor-qos"
             options={QOS_OPTIONS}
@@ -196,7 +198,9 @@ export function ConfigEditor(props: Props) {
             onChange={(qos) => setJson({ qos })}
           />
         </InlineField>
-        <InlineField label="Retain" labelWidth={LABEL_WIDTH} tooltip="Ask the broker to retain published messages">
+        <InlineField label="Default retain"
+          labelWidth={LABEL_WIDTH}
+          tooltip="Retain flag used unless a request overrides it with ?retain=true|false">
           <InlineSwitch
             id="config-editor-retain"
             value={jsonData.retain ?? false}

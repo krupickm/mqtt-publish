@@ -65,3 +65,19 @@ func TestCallResource_RequestIDEchoed(t *testing.T) {
 		t.Fatalf("headers = %v", resp.Headers)
 	}
 }
+
+func TestCallResource_QueryOverride(t *testing.T) {
+	fc := &recordingClient{}
+	d := &Datasource{Client: fc, Settings: testSettings()}
+	s := &fakeSender{}
+	req := &backend.CallResourceRequest{
+		PluginContext: backend.PluginContext{User: &backend.User{Login: "bob", Role: "Editor"}},
+		Method:        http.MethodPost, Path: "publish/reactor1/a", URL: "publish/reactor1/a?qos=0&retain=false", Body: []byte("on"),
+	}
+	if err := d.CallResource(context.Background(), req, s); err != nil {
+		t.Fatal(err)
+	}
+	if s.resp.Status != http.StatusAccepted || fc.qos != 0 || fc.retain {
+		t.Fatalf("status %d qos %d retain %v", s.resp.Status, fc.qos, fc.retain)
+	}
+}

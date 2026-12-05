@@ -19,9 +19,13 @@ curl -X POST \
 # 202 {"requestId":"…","topic":"reactor1/jacket/setpoint/set","qos":1,…}
 ```
 
+QoS and retain default to the instance settings; override them per message with
+`?qos=0|1|2` and/or `?retain=true|false` (anything else is a 400 `invalid_option`). The
+receipt always reports the values actually used.
+
 The caller never talks to the broker: Grafana authenticates, the plugin authorizes
-(role, allowed users, topic allow-list) and publishes with the instance's fixed
-QoS/retain, and the broker ACL is the last line of defence.
+(role, allowed users, topic allow-list) and publishes, and the broker ACL is the last
+line of defence.
 
 ## Develop & test
 

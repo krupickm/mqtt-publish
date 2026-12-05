@@ -16,6 +16,8 @@ type auditRecord struct {
 	role       string
 	dsUID      string
 	topic      string
+	qos        byte
+	retain     bool
 	size       int
 	payload    []byte
 	logPayload bool
@@ -32,6 +34,8 @@ func auditFields(a auditRecord) []any {
 		"role", a.role,
 		"dsUid", a.dsUID,
 		"topic", a.topic,
+		"qos", a.qos,
+		"retain", a.retain,
 		"bytes", a.size,
 	}
 	if a.logPayload {

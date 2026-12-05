@@ -20,7 +20,7 @@ func kvMap(t *testing.T, kv []any) map[string]any {
 
 func okRecord() auditRecord {
 	return auditRecord{
-		reqID: "r1", login: "alice", role: "Editor", dsUID: "ds1", topic: "a/b",
+		reqID: "r1", login: "alice", role: "Editor", dsUID: "ds1", topic: "a/b", qos: 1, retain: true,
 		size: 3, payload: []byte("abc"), logPayload: true, result: "ok",
 		latency: 42 * time.Millisecond,
 	}
@@ -30,7 +30,7 @@ func TestAuditFieldsAccepted(t *testing.T) {
 	m := kvMap(t, auditFields(okRecord()))
 	want := map[string]any{
 		"requestId": "r1", "user": "alice", "role": "Editor", "dsUid": "ds1",
-		"topic": "a/b", "bytes": 3, "payload": "abc", "result": "ok", "latencyMs": int64(42),
+		"topic": "a/b", "qos": byte(1), "retain": true, "bytes": 3, "payload": "abc", "result": "ok", "latencyMs": int64(42),
 	}
 	if len(m) != len(want) {
 		t.Fatalf("got %v", m)
@@ -62,7 +62,7 @@ func TestAuditFieldsOmitsPayloadWhenNotLogged(t *testing.T) {
 	if _, ok := m["payload"]; ok {
 		t.Error("payload must be omitted")
 	}
-	if len(m) != 8 {
+	if len(m) != 10 {
 		t.Errorf("other fields dropped: %v", m)
 	}
 }

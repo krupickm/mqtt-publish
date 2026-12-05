@@ -47,8 +47,8 @@ describe('ConfigEditor', () => {
   it('renders the publish settings without writing defaults', () => {
     const onOptionsChange = setup();
     for (const label of [
-      'QoS',
-      'Retain',
+      'Default QoS',
+      'Default retain',
       'Topic filters',
       'Minimum role',
       'Allowed users',
@@ -81,7 +81,7 @@ describe('ConfigEditor', () => {
 
   it('toggles retain', () => {
     const onOptionsChange = setup();
-    fireEvent.click(screen.getByLabelText('Retain'));
+    fireEvent.click(screen.getByLabelText('Default retain'));
     expect(onOptionsChange).toHaveBeenCalledWith(
       expect.objectContaining({ jsonData: expect.objectContaining({ retain: true }) })
     );

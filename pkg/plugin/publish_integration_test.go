@@ -122,7 +122,7 @@ func newDS(t *testing.T, uri string, qos byte) *Datasource {
 
 func publish(d *Datasource, topic string, payload []byte) *backend.CallResourceResponse {
 	return d.runPublish(context.Background(), &backend.User{Login: "tester", Role: "Admin"},
-		d.Settings, strings.Split(topic, "/"), payload, "")
+		d.Settings, strings.Split(topic, "/"), "", payload, "")
 }
 
 // subscribe starts a plain paho subscriber that resubscribes on every
@@ -253,4 +253,18 @@ func stop(t *testing.T, c testcontainers.Container) {
 	if err := c.Stop(context.Background(), &d); err != nil {
 		t.Fatalf("stop: %v", err)
 	}
+}
+
+func TestIntegrationRetainOverride(t *testing.T) {
+	uri, _ := startBroker(t)
+	d := newDS(t, uri, 1) // instance default: retain=false
+	d.Settings.Retain = false
+	resp := d.runPublish(context.Background(), &backend.User{Login: "tester", Role: "Admin"}, d.Settings,
+		[]string{"reactor1", "jacket", "kept"}, "retain=true", []byte("kept"), "")
+	if resp.Status != http.StatusAccepted {
+		t.Fatalf("status %d body %s", resp.Status, resp.Body)
+	}
+	// A subscriber connecting after the publish only sees it if it was retained.
+	msgs, _ := subscribe(t, uri, "reactor1/#")
+	expectMsg(t, msgs, "kept")
 }
