@@ -1,6 +1,6 @@
 {
   "name": "mqtt-publish",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
     "build": "webpack -c ./.config/webpack/webpack.config.ts --env production",
     "dev": "webpack -w -c ./.config/webpack/webpack.config.ts --env development",
@@ -42,7 +42,7 @@
     "eslint-plugin-react": "^7.37.0",
     "eslint-plugin-react-hooks": "^7.1.0",
     "fork-ts-checker-webpack-plugin": "^9.1.0",
-    "glob": "^11.1.0",
+    "glob": "^14.0.6",
     "identity-obj-proxy": "^3.0.0",
     "imports-loader": "^5.0.0",
     "intersection-observer": "^0.12.2",
@@ -71,12 +71,20 @@
   "dependencies": {
     "@emotion/css": "11.13.5",
     "@grafana/data": "13.3.1",
-    "@grafana/i18n": "13.3.1",
+    "@grafana/i18n": "13.2.4",
     "@grafana/runtime": "13.3.1",
     "@grafana/schema": "13.3.1",
     "@grafana/ui": "13.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
-  "packageManager": "npm@11.13.0"
+  "packageManager": "npm@11.13.0",
+  "overrides": {
+    "react-router-dom-v5-compat": {
+      "react-router": "7.18.7"
+    },
+    "react-router-dom": {
+      "react-router": "5.3.4"
+    }
+  }
 }

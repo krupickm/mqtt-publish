@@ -11,6 +11,13 @@ updates:
       exclude:
         - '@grafana/plugin-e2e'
     open-pull-requests-limit: 5
+    # Majors that break @grafana/eslint-config's peer deps; they arrive via the
+    # create-plugin update (cp-update.yml) once Grafana's toolchain supports them.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'chore'
       include: 'scope'
