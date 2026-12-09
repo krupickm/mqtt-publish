@@ -27,4 +27,12 @@ See [TESTING.md](TESTING.md) for the full test setup.
   `npm run typecheck` clean.
 - User-visible changes get a line in [CHANGELOG.md](CHANGELOG.md).
 
+## Dependencies
+
+Dependabot opens one batched PR per ecosystem each week (npm, Go, GitHub Actions).
+Minor and patch updates merge automatically once CI is green. npm major versions are
+ignored. Bring the Grafana toolchain (TypeScript, eslint, webpack, `.config/`) up a major
+by hand with `npx @grafana/create-plugin@latest update`, then `make test`. Major updates
+of GitHub Actions arrive as PRs and need a manual review.
+
 By contributing you agree that your contribution is licensed under Apache-2.0.

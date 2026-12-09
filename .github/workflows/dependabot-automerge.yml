@@ -1,0 +1,23 @@
+name: Dependabot auto-merge
+
+# Queues minor/patch Dependabot PRs for squash-merge; the merge itself waits for the
+# required "CI passed" check in the main ruleset. Majors stay for manual review.
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v3.1.0
+      - if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

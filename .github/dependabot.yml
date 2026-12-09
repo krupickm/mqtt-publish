@@ -3,7 +3,7 @@ updates:
   - package-ecosystem: npm
     directory: '/'
     schedule:
-      interval: 'monthly'
+      interval: 'weekly'
     # Wait 5 days before updating to help circumvent supply chain attacks
     cooldown:
       default-days: 5
@@ -11,12 +11,10 @@ updates:
       exclude:
         - '@grafana/plugin-e2e'
     open-pull-requests-limit: 5
-    # Majors that break @grafana/eslint-config's peer deps; they arrive via the
-    # create-plugin update (cp-update.yml) once Grafana's toolchain supports them.
+    # Majors break the Grafana toolchain's peer deps; take them by hand with
+    # `npx @grafana/create-plugin@latest update` (see CONTRIBUTING.md).
     ignore:
-      - dependency-name: 'typescript'
-        update-types: ['version-update:semver-major']
-      - dependency-name: 'eslint'
+      - dependency-name: '*'
         update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'chore'
@@ -60,7 +58,7 @@ updates:
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
-      interval: 'monthly'
+      interval: 'weekly'
     commit-message:
       prefix: 'chore(ci)'
     open-pull-requests-limit: 5
@@ -73,7 +71,7 @@ updates:
   - package-ecosystem: 'gomod'
     directory: '/'
     schedule:
-      interval: 'monthly'
+      interval: 'weekly'
     open-pull-requests-limit: 5
     allow:
       - dependency-name: 'github.com/grafana/grafana-plugin-sdk-go'
