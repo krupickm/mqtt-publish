@@ -1,5 +1,9 @@
 # krupicka-mqttpublish-datasource
 
+[![CI](https://github.com/krupickm/mqtt-publish/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/krupickm/mqtt-publish/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/krupickm/mqtt-publish)](https://github.com/krupickm/mqtt-publish/releases/latest)
+[![License](https://img.shields.io/github/license/krupickm/mqtt-publish)](LICENSE)
+
 A small, generic **Grafana data source plugin** that publishes one MQTT message per
 explicit HTTP request. It is the write-only companion to Grafana's read-only
 [MQTT data source](https://grafana.com/docs/plugins/grafana-mqtt-datasource/latest/):
@@ -58,6 +62,11 @@ Requires Grafana >= 13.2. Provision an instance like
 upstream; `qos`, `retain`, `topicFilters`, `minRole`, `maxPayloadBytes`,
 `publishTimeoutMs`, `logPayload` are the publish settings), and restrict the broker user
 by ACL to the topics it may write.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, as described in
+[SECURITY.md](SECURITY.md).
 
 ## License
 
