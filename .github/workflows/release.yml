@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: grafana/plugin-actions/build-plugin@build-plugin/v2.0.2
+      - uses: grafana/plugin-actions/build-plugin@build-plugin/v2.0.3
         # Action defaults (Node 20, Go 1.25) are older than this repo needs.
         with:
           node-version: '24'
