@@ -9,6 +9,9 @@ explicit HTTP request. It is the write-only companion to Grafana's read-only
 [MQTT data source](https://grafana.com/docs/plugins/grafana-mqtt-datasource/latest/):
 reading stays upstream, this plugin only publishes.
 
+The data requests are provided by the [Control Panel](https://github.com/krupickm/control-panel),
+providing complete solution for publishing to MQTT.
+
 Derived from [`grafana/mqtt-datasource`](https://github.com/grafana/mqtt-datasource)
 (Apache-2.0) with querying/streaming removed and a publish resource endpoint added.
 Design and rationale: [`MQTT Publish Data Source — Spec.md`](https://github.com/krupickm/mqtt-publish/blob/main/MQTT%20Publish%20Data%20Source%20—%20Spec.md).
